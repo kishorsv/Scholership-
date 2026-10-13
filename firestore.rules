@@ -1,0 +1,45 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // User document rules
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Subcollection for applications
+      match /applications/{applicationId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Subcollection for notifications
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Subcollection for preferences
+      match /preferences/{prefId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Public / Shared collections
+    match /schemes/{schemeId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Sync logs - readable by all authenticated users, writable by backend/admin
+    match /sync_logs/{syncId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+  }
+}

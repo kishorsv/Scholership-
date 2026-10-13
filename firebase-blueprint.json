@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile with role, demographics, and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "admin"] }
+      },
+      "required": ["uid"]
+    },
+    "ApplicationItem": {
+      "title": "Scholarship Application",
+      "description": "Tracked scholarship application with status and notes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "schemeId": { "type": "string" },
+        "schemeName": { "type": "string" },
+        "category": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Interested", "Preparing", "Submitted", "Under Review", "Approved", "Rejected"]
+        },
+        "notes": { "type": "string" },
+        "applicationNumber": { "type": "string" },
+        "deadline": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "schemeName", "status"]
+    },
+    "NotificationItem": {
+      "title": "User Notification",
+      "description": "Live alert for new matches, deadline warnings, and scheme updates",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["new_match", "deadline_warning", "eligibility_update", "document_reminder", "saved_scheme_update", "system"]
+        },
+        "schemeId": { "type": "string" },
+        "schemeName": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "dedupKey": { "type": "string" },
+        "actionUrl": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "message", "category", "isRead", "createdAt"]
+    },
+    "SyncLogItem": {
+      "title": "Synchronization Audit Log",
+      "description": "Audit record of government source polling, changes, and health checks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "WARNING"] },
+        "schemesChecked": { "type": "number" },
+        "changesDetected": { "type": "number" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "sourceName", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Stores user document"
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": "ApplicationItem",
+      "description": "Stores tracked scholarship applications for each user"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": "NotificationItem",
+      "description": "Stores notifications for each user"
+    },
+    "/sync_logs/{syncId}": {
+      "schema": "SyncLogItem",
+      "description": "Stores synchronization logs and audit trail"
+    }
+  }
+}

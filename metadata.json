@@ -1,0 +1,6 @@
+{
+  "name": "ScholarSetu AI",
+  "description": "AI-Powered Scholarship & Government Scheme Eligibility Checker",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
