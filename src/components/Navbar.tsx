@@ -300,6 +300,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                         Sign Out
                       </button>
                     </div>
+
+                    <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 text-[10px] text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5 font-medium">
+                      <GraduationCap className="w-3 h-3 text-teal-600 dark:text-teal-400" />
+                      <span>Developed by <span className="text-slate-600 dark:text-slate-300 font-semibold">Kishor SV</span></span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -450,6 +455,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
           )}
+
+          {/* Subtle Creator Credit in Mobile Menu */}
+          <div className="pt-3 mt-1 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <GraduationCap className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+            <span>ScholarSetu AI • Developed by <span className="font-semibold text-slate-700 dark:text-slate-200">Kishor SV</span></span>
+          </div>
         </div>
       )}
     </header>

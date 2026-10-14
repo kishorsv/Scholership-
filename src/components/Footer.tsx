@@ -174,14 +174,27 @@ export const Footer: React.FC = () => {
 
         </div>
 
-        {/* Bottom Legal Strip */}
-        <div className="border-t border-slate-900 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} ScholarSetu AI. Empowering students across India with genuine official welfare schemes.</p>
-          <div className="flex items-center gap-5 mt-4 sm:mt-0">
-            <span className="hover:text-slate-400 cursor-pointer">Privacy Principles</span>
-            <span className="hover:text-slate-400 cursor-pointer">Terms of Service</span>
-            <span className="hover:text-slate-400 cursor-pointer">Document Vault Security</span>
+        {/* Bottom Legal Strip & Developer Signature */}
+        <div className="border-t border-slate-900 pt-8 flex flex-col items-center justify-center text-center space-y-4">
+          
+          {/* Centered Clean Signature Pill */}
+          <div className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900/90 border border-slate-800 text-xs text-slate-300 shadow-xs hover:border-teal-500/40 transition-colors">
+            <GraduationCap className="w-4 h-4 text-teal-400 shrink-0" />
+            <span className="font-semibold tracking-wide text-slate-200">
+              © 2026 ScholarSetu AI | Developed by Kishor SV
+            </span>
           </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-8 text-xs text-slate-400">
+            <span className="hover:text-teal-400 transition-colors cursor-pointer">Privacy Principles</span>
+            <span className="hover:text-teal-400 transition-colors cursor-pointer">Terms of Service</span>
+            <span className="hover:text-teal-400 transition-colors cursor-pointer">Document Vault Security</span>
+            <span className="hover:text-teal-400 transition-colors cursor-pointer">Official Portal Verification</span>
+          </div>
+
+          <p className="text-[11px] text-slate-500 max-w-lg leading-relaxed">
+            Empowering students across India with genuine official scholarships and educational welfare schemes.
+          </p>
         </div>
 
       </div>
