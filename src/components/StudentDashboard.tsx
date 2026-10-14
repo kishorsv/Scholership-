@@ -39,12 +39,14 @@ interface StudentDashboardProps {
   schemes: Scheme[];
   onSelectScheme: (scheme: Scheme) => void;
   onNavigateEligibility: () => void;
+  initialTab?: 'overview' | 'profile' | 'documents' | 'tracker' | 'saved';
 }
 
 export const StudentDashboard: React.FC<StudentDashboardProps> = ({ 
   schemes, 
   onSelectScheme, 
-  onNavigateEligibility 
+  onNavigateEligibility,
+  initialTab = 'overview'
 }) => {
   const { 
     userData, 
@@ -57,7 +59,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const { showToast } = useToast();
   const { t } = useLanguage();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'documents' | 'tracker' | 'saved'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'documents' | 'tracker' | 'saved'>(initialTab);
+
+  React.useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);

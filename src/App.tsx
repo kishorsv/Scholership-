@@ -102,11 +102,12 @@ function MainApp() {
           />
         )}
 
-        {currentTab === 'dashboard' && (
+        {(currentTab === 'dashboard' || currentTab === 'vault' || currentTab === 'documents') && (
           <StudentDashboard
             schemes={schemes}
             onSelectScheme={(scheme) => setSelectedScheme(scheme)}
             onNavigateEligibility={() => setCurrentTab('eligibility')}
+            initialTab={currentTab === 'vault' || currentTab === 'documents' ? 'documents' : 'overview'}
           />
         )}
 

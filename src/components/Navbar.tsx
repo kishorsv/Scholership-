@@ -16,7 +16,8 @@ import {
   Layers,
   ChevronDown,
   Globe2,
-  Check
+  Check,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage, LanguageCode } from '../context/LanguageContext';
@@ -247,6 +248,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                         Student Dashboard
                       </button>
                       <button
+                        onClick={() => { setCurrentTab('vault'); setProfileDropdownOpen(false); }}
+                        className="w-full text-left px-4 py-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <FileText className="w-4 h-4 text-emerald-500" />
+                          <span>My Documents Vault</span>
+                        </div>
+                        {(userData?.documents?.length ?? 0) > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                            {userData?.documents?.length}
+                          </span>
+                        )}
+                      </button>
+                      <button
                         onClick={() => { setCurrentTab('tracker'); setProfileDropdownOpen(false); }}
                         className="w-full text-left px-4 py-2.5 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium"
                       >
@@ -364,15 +379,26 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </button>
           {currentUser && (
-            <button
-              onClick={() => { setCurrentTab('dashboard'); setMobileMenuOpen(false); }}
-              className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                currentTab === 'dashboard' ? 'bg-blue-50 dark:bg-slate-900 text-blue-700 dark:text-teal-300 font-bold' : 'text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4 text-indigo-500" />
-              {t('nav.dashboard', 'Student Dashboard')}
-            </button>
+            <>
+              <button
+                onClick={() => { setCurrentTab('dashboard'); setMobileMenuOpen(false); }}
+                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                  currentTab === 'dashboard' ? 'bg-blue-50 dark:bg-slate-900 text-blue-700 dark:text-teal-300 font-bold' : 'text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4 text-indigo-500" />
+                {t('nav.dashboard', 'Student Dashboard')}
+              </button>
+              <button
+                onClick={() => { setCurrentTab('vault'); setMobileMenuOpen(false); }}
+                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                  currentTab === 'vault' ? 'bg-blue-50 dark:bg-slate-900 text-blue-700 dark:text-teal-300 font-bold' : 'text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <FileText className="w-4 h-4 text-emerald-500" />
+                <span>My Documents Vault</span>
+              </button>
+            </>
           )}
           <button
             onClick={() => { setCurrentTab('ai-assistant'); setMobileMenuOpen(false); }}
