@@ -10,23 +10,30 @@ import {
   ArrowRight, 
   ExternalLink, 
   Trash2, 
-  Plus,
-  Calendar,
-  AlertTriangle,
-  Award,
-  Sparkles,
-  UserCheck,
-  ChevronRight,
-  TrendingUp,
-  FileCheck,
-  Check,
-  Search,
-  Filter,
-  Mail
+  Plus, 
+  Calendar, 
+  AlertTriangle, 
+  Award, 
+  Sparkles, 
+  UserCheck, 
+  ChevronRight, 
+  TrendingUp, 
+  FileCheck, 
+  Check, 
+  Search, 
+  Mail, 
+  User, 
+  Copy, 
+  ShieldCheck, 
+  AlertCircle,
+  Settings,
+  Save
 } from 'lucide-react';
-import { db, doc, updateDoc } from '../firebase';
 import { ApplicationTracker } from './ApplicationTracker';
+import { DocumentVault } from './DocumentVault';
 import { useToast } from './Toast';
+import { useLanguage } from '../context/LanguageContext';
+import { DetailedStudentProfile, UserData } from '../types';
 
 interface StudentDashboardProps {
   schemes: Scheme[];
@@ -39,10 +46,54 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   onSelectScheme, 
   onNavigateEligibility 
 }) => {
-  const { userData, currentUser } = useAuth();
+  const { 
+    userData, 
+    currentUser, 
+    resendVerificationEmail, 
+    deleteAccount, 
+    updateUserProfile,
+    isGuest 
+  } = useAuth();
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'overview' | 'tracker' | 'saved' | 'documents'>('overview');
-  const [newDocName, setNewDocName] = useState('');
+  const { t } = useLanguage();
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'documents' | 'tracker' | 'saved'>('overview');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
+
+  // Profile Form State
+  const initialDetailed: DetailedStudentProfile = userData?.detailedProfile || {
+    fullName: userData?.displayName || '',
+    gender: (userData?.profile?.gender as any) || 'Male',
+    age: userData?.profile?.age || 20,
+    dob: '2005-01-01',
+    state: userData?.profile?.state || 'Karnataka',
+    district: '',
+    contactEmail: userData?.email || '',
+    phoneNumber: userData?.phoneNumber || '',
+    preferredLanguage: 'en',
+    educationCategory: (userData?.profile?.educationLevel as any) || 'Undergraduate',
+    courseName: '',
+    currentYearOrSemester: '1st Year',
+    institutionName: '',
+    universityOrBoard: '',
+    institutionType: 'Government',
+    admissionStatus: 'Regular',
+    marksPercentage: userData?.profile?.marksPercentage || 75,
+    academicYear: '2026-27',
+    isRenewalApplicant: false,
+    annualFamilyIncome: userData?.profile?.annualIncome || 200000,
+    incomeCertificateAvailable: true,
+    domicileState: userData?.profile?.state || 'Karnataka',
+    socialCategory: (userData?.profile?.category as any) || 'General',
+    isDisability: userData?.profile?.isDisability || false,
+    isHostelite: false,
+    previousScholarshipReceived: false
+  };
+
+  const [profileForm, setProfileForm] = useState<DetailedStudentProfile>(initialDetailed);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   if (!currentUser) {
     return (
@@ -52,7 +103,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
         <h2 className="text-2xl font-extrabold text-slate-950 dark:text-white">Sign In to Access Your Dashboard</h2>
         <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Track your scholarship applications in Firestore, manage your document readiness checklist, and view personalized eligibility reports.
+          Track your scholarship applications, manage your encrypted document vault, and view personalized eligibility reports.
         </p>
       </div>
     );
@@ -75,90 +126,140 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const filledCount = profileFields.filter(f => f.filled).length;
   const profileCompletionPercent = Math.round((filledCount / profileFields.length) * 100);
 
-  // Add document
-  const handleAddDocument = async (e: React.FormEvent) => {
+  const studentProfileId = userData?.studentProfileId || 'SETU-2026-XXXX';
+
+  const handleCopyProfileId = () => {
+    navigator.clipboard.writeText(studentProfileId);
+    showToast('Copied Reference ID', `${studentProfileId} copied to clipboard.`);
+  };
+
+  const handleResendVerification = async () => {
+    setResendingEmail(true);
+    try {
+      await resendVerificationEmail();
+      showToast('Verification Email Sent', 'Please check your email inbox to verify your account.');
+    } catch (err: any) {
+      showToast('Verification Notice', err.message || 'Could not dispatch verification email.');
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDocName.trim()) return;
-
-    const newDoc = {
-      id: 'doc-' + Date.now(),
-      name: newDocName.trim(),
-      type: 'PDF',
-      uploadedAt: new Date().toISOString().split('T')[0],
-      status: 'Pending Review' as const
-    };
-
-    const updated = [...documents, newDoc];
+    setSavingProfile(true);
     try {
-      const userRef = doc(db, 'users', userData!.uid);
-      await updateDoc(userRef, { documents: updated });
-      setNewDocName('');
-      showToast('Document Added', `${newDoc.name} added to your readiness checklist.`);
-    } catch (err) {
-      console.error('Error adding document:', err);
+      await updateUserProfile(
+        {
+          age: profileForm.age,
+          state: profileForm.domicileState || profileForm.state,
+          category: profileForm.socialCategory,
+          annualIncome: profileForm.annualFamilyIncome,
+          educationLevel: profileForm.educationCategory as any,
+          marksPercentage: profileForm.marksPercentage,
+          gender: profileForm.gender as any,
+          isDisability: profileForm.isDisability
+        },
+        profileForm
+      );
+      showToast('Profile Updated', 'Your student details have been saved across devices.');
+    } catch (err: any) {
+      showToast('Update Failed', err.message || 'Could not save profile details.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
-  // Delete document
-  const handleDeleteDocument = async (docId: string) => {
-    const updated = documents.filter(d => d.id !== docId);
+  const handleDeleteAccountConfirm = async () => {
+    setIsDeleting(true);
     try {
-      const userRef = doc(db, 'users', userData!.uid);
-      await updateDoc(userRef, { documents: updated });
-      showToast('Document Removed', 'Removed from your checklist.', 'info');
-    } catch (err) {
-      console.error('Error deleting document:', err);
+      await deleteAccount();
+      showToast('Account Deleted', 'Your student profile and documents have been wiped.');
+      setDeleteConfirmOpen(false);
+    } catch (err: any) {
+      showToast('Deletion Error', err.message || 'Failed to delete account.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  // Toggle document status
-  const handleToggleDocStatus = async (docId: string) => {
-    const updated = documents.map(d => {
-      if (d.id === docId) {
-        return {
-          ...d,
-          status: (d.status === 'Verified' ? 'Pending Review' : 'Verified') as any
-        };
-      }
-      return d;
-    });
-
-    try {
-      const userRef = doc(db, 'users', userData!.uid);
-      await updateDoc(userRef, { documents: updated });
-      showToast('Status Updated', 'Document verification status saved.');
-    } catch (err) {
-      console.error('Error updating status:', err);
-    }
+  const handleExportData = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(userData, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `scholarsetu-data-${studentProfileId}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    showToast('Data Exported', 'Your profile and application records downloaded.');
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
       
-      {/* 1. WELCOME HERO STRIP */}
-      <div className="bg-gradient-to-r from-blue-900 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-blue-800/40">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
+      {/* 1. WELCOME HERO STRIP WITH UNIQUE STUDENT PROFILE ID */}
+      <div className="bg-gradient-to-r from-blue-900 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-blue-800/40 relative overflow-hidden">
+        <div className="absolute right-0 top-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div className="space-y-2 relative z-10">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
               Student Control Center
             </span>
-            <span className="text-xs text-slate-400">• Academic Year 2026–27</span>
+            <span className="text-xs text-slate-400">• AY 2026–27</span>
+
+            {/* Email Verification Status Pill */}
+            {userData?.isEmailVerified ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <CheckCircle2 className="w-3 h-3" /> Email Verified
+              </span>
+            ) : (
+              <button
+                onClick={handleResendVerification}
+                disabled={resendingEmail}
+                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition-colors"
+                title="Click to resend verification email"
+              >
+                <AlertCircle className="w-3 h-3" />
+                <span>{resendingEmail ? 'Sending...' : 'Unverified Email (Click to Verify)'}</span>
+              </button>
+            )}
           </div>
+
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Welcome back, {userData?.displayName || 'Scholar'}!
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-            Let's find opportunities that move your future forward. Monitor your live applications, missing certificates, and verified opportunities.
-          </p>
+
+          {/* Student Profile Unique Reference Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs">
+            <span className="text-slate-400 font-medium">Student Reference ID:</span>
+            <span className="font-mono font-bold text-teal-300">{studentProfileId}</span>
+            <button
+              onClick={handleCopyProfileId}
+              className="text-slate-400 hover:text-white transition-colors"
+              title="Copy Reference ID"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        <button
-          onClick={onNavigateEligibility}
-          className="px-5 py-3 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-2xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-2 shrink-0 group"
-        >
-          <Search className="w-4 h-4 group-hover:scale-110 transition-transform" />
-          <span>Check Eligibility</span>
-        </button>
+        <div className="flex items-center gap-3 shrink-0 relative z-10">
+          <button
+            onClick={() => setActiveTab('profile')}
+            className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl border border-slate-700 text-xs sm:text-sm flex items-center gap-2 transition-all shadow-xs"
+          >
+            <User className="w-4 h-4 text-teal-400" />
+            <span>Edit Profile</span>
+          </button>
+          <button
+            onClick={onNavigateEligibility}
+            className="px-5 py-3 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-2xl shadow-lg transition-all text-xs sm:text-sm flex items-center gap-2 group"
+          >
+            <Search className="w-4 h-4 group-hover:scale-110 transition-transform" />
+            <span>Check Eligibility</span>
+          </button>
+        </div>
       </div>
 
       {/* 2. SUB-NAVIGATION TABS */}
@@ -167,19 +268,46 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           onClick={() => setActiveTab('overview')}
           className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'overview'
-              ? 'border-blue-600 text-blue-600 dark:text-teal-400 font-bold'
+              ? 'border-teal-600 text-teal-600 dark:text-teal-400 font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <LayoutDashboard className="w-4 h-4" />
-          <span>Overview & Metrics</span>
+          <span>Overview</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('profile')}
+          className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'profile'
+              ? 'border-teal-600 text-teal-600 dark:text-teal-400 font-bold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <User className="w-4 h-4" />
+          <span>Student Profile & Settings</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('documents')}
+          className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'documents'
+              ? 'border-teal-600 text-teal-600 dark:text-teal-400 font-bold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <FileCheck className="w-4 h-4" />
+          <span>My Documents (Vault)</span>
+          <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] flex items-center justify-center font-bold">
+            {documents.length}
+          </span>
         </button>
 
         <button
           onClick={() => setActiveTab('tracker')}
           className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'tracker'
-              ? 'border-blue-600 text-blue-600 dark:text-teal-400 font-bold'
+              ? 'border-teal-600 text-teal-600 dark:text-teal-400 font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -194,7 +322,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           onClick={() => setActiveTab('saved')}
           className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'saved'
-              ? 'border-blue-600 text-blue-600 dark:text-teal-400 font-bold'
+              ? 'border-teal-600 text-teal-600 dark:text-teal-400 font-bold'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
@@ -204,35 +332,18 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             {savedSchemes.length}
           </span>
         </button>
-
-        <button
-          onClick={() => setActiveTab('documents')}
-          className={`pb-3.5 px-2 border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'documents'
-              ? 'border-blue-600 text-blue-600 dark:text-teal-400 font-bold'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-          }`}
-        >
-          <FileCheck className="w-4 h-4" />
-          <span>Document Checklist</span>
-          <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] flex items-center justify-center font-bold">
-            {documents.length}
-          </span>
-        </button>
       </div>
 
       {/* 3. OVERVIEW TAB */}
       {activeTab === 'overview' && (
         <div className="space-y-8">
-          
           {/* Metrics Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            
             <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
               <span className="text-[11px] font-semibold text-slate-400">Tracked Applications</span>
               <p className="text-3xl font-black text-slate-950 dark:text-white">{applications.length}</p>
               <p className="text-[10px] text-teal-600 dark:text-teal-400 font-medium flex items-center gap-1">
-                <Check className="w-3 h-3" /> Live Firestore Synced
+                <Check className="w-3 h-3" /> Live Synced
               </p>
             </div>
 
@@ -243,9 +354,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-semibold text-slate-400">Verified Documents</span>
+              <span className="text-[11px] font-semibold text-slate-400">Vault Documents</span>
               <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400">
-                {documents.filter(d => d.status === 'Verified').length}
+                {documents.filter(d => d.status === 'Verified' || d.status === 'Uploaded').length}
                 <span className="text-xs text-slate-400 font-normal"> / {documents.length}</span>
               </p>
               <p className="text-[10px] text-slate-400 font-medium">Paperwork readiness</p>
@@ -256,12 +367,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400">{profileCompletionPercent}%</p>
               <p className="text-[10px] text-slate-400 font-medium">Improves match accuracy</p>
             </div>
-
           </div>
 
           {/* Profile Snapshot & Assessment Card */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
             <div className="lg:col-span-7 bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
               <div className="flex items-center justify-between">
                 <div>
@@ -269,7 +378,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <p className="text-xs text-slate-400">Your criteria mapped against scheme databases</p>
                 </div>
                 <button
-                  onClick={onNavigateEligibility}
+                  onClick={() => setActiveTab('profile')}
                   className="text-xs font-bold text-blue-600 dark:text-teal-400 hover:underline flex items-center gap-1"
                 >
                   Edit Profile <ChevronRight className="w-3.5 h-3.5" />
@@ -340,7 +449,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               </div>
 
               <div className="space-y-3 text-xs">
-                {schemes.slice(0, 3).map(s => (
+                {schemes.slice(0, 4).map(s => (
                   <div 
                     key={s.id} 
                     onClick={() => onSelectScheme(s)}
@@ -368,18 +477,355 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </span>
               </div>
             </div>
-
           </div>
-
         </div>
       )}
 
-      {/* 4. TRACKER TAB */}
+      {/* 4. STUDENT PROFILE & REGISTRATION TAB */}
+      {activeTab === 'profile' && (
+        <div className="space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-xl font-extrabold text-slate-950 dark:text-white flex items-center gap-2">
+                <User className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                <span>Student Profile & Eligibility Information</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Saved securely in Firestore under Student Reference: <span className="font-mono font-bold text-teal-600 dark:text-teal-400">{studentProfileId}</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportData}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-colors"
+              >
+                Export My Data (JSON)
+              </button>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveProfile} className="space-y-6">
+            {/* SECTION A: Personal Details */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+              <h4 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <span>1. Personal & Contact Details</span>
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Full Legal Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={profileForm.fullName}
+                    onChange={e => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Date of Birth</label>
+                  <input
+                    type="date"
+                    value={profileForm.dob || ''}
+                    onChange={e => setProfileForm({ ...profileForm, dob: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Gender</label>
+                  <select
+                    value={profileForm.gender}
+                    onChange={e => setProfileForm({ ...profileForm, gender: e.target.value as any })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Transgender">Transgender</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Domicile State *</label>
+                  <select
+                    value={profileForm.domicileState}
+                    onChange={e => setProfileForm({ ...profileForm, domicileState: e.target.value, state: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="Karnataka">Karnataka</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Bihar">Bihar</option>
+                    <option value="West Bengal">West Bengal</option>
+                    <option value="Tamil Nadu">Tamil Nadu</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="All">Other / Pan-India</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">District</label>
+                  <input
+                    type="text"
+                    value={profileForm.district || ''}
+                    onChange={e => setProfileForm({ ...profileForm, district: e.target.value })}
+                    placeholder="e.g. Bengaluru Urban, Lucknow, Pune..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Phone Number (Optional)</label>
+                  <input
+                    type="tel"
+                    value={profileForm.phoneNumber || ''}
+                    onChange={e => setProfileForm({ ...profileForm, phoneNumber: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION B: Education Details */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+              <h4 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <span>2. Education & Academic Details</span>
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Education Category *</label>
+                  <select
+                    value={profileForm.educationCategory}
+                    onChange={e => setProfileForm({ ...profileForm, educationCategory: e.target.value as any })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="School">School (Class 9–12)</option>
+                    <option value="Diploma">Diploma / Polytechnic</option>
+                    <option value="Undergraduate">Undergraduate (Degree / B.Tech / MBBS / B.Sc)</option>
+                    <option value="Postgraduate">Postgraduate (Master / M.Tech / MBA)</option>
+                    <option value="PhD">Doctoral / PhD</option>
+                    <option value="Vocational">Vocational / ITI</option>
+                    <option value="Professional">Professional Certification</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Current Course / Stream</label>
+                  <input
+                    type="text"
+                    value={profileForm.courseName || ''}
+                    onChange={e => setProfileForm({ ...profileForm, courseName: e.target.value })}
+                    placeholder="e.g. B.Tech Computer Science, B.Com, MBBS..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Current Year / Semester</label>
+                  <input
+                    type="text"
+                    value={profileForm.currentYearOrSemester || ''}
+                    onChange={e => setProfileForm({ ...profileForm, currentYearOrSemester: e.target.value })}
+                    placeholder="e.g. 2nd Year, 3rd Semester..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">College / Institution Name</label>
+                  <input
+                    type="text"
+                    value={profileForm.institutionName || ''}
+                    onChange={e => setProfileForm({ ...profileForm, institutionName: e.target.value })}
+                    placeholder="e.g. Government Engineering College"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">University / Education Board</label>
+                  <input
+                    type="text"
+                    value={profileForm.universityOrBoard || ''}
+                    onChange={e => setProfileForm({ ...profileForm, universityOrBoard: e.target.value })}
+                    placeholder="e.g. VTU, CBSE, State Board..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Previous Exam Marks Percentage *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    required
+                    value={profileForm.marksPercentage}
+                    onChange={e => setProfileForm({ ...profileForm, marksPercentage: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION C: Financial & Special Eligibility Details */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+              <h4 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <span>3. Financial & Special Eligibility Details</span>
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Annual Family Income (INR) *</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="5000"
+                    required
+                    value={profileForm.annualFamilyIncome}
+                    onChange={e => setProfileForm({ ...profileForm, annualFamilyIncome: parseInt(e.target.value) || 0 })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Current: ₹{profileForm.annualFamilyIncome.toLocaleString()} per annum
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Social Category / Quota *</label>
+                  <select
+                    value={profileForm.socialCategory}
+                    onChange={e => setProfileForm({ ...profileForm, socialCategory: e.target.value as any })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="General">General / Open Category</option>
+                    <option value="OBC">OBC (Other Backward Classes)</option>
+                    <option value="SC">SC (Scheduled Caste)</option>
+                    <option value="ST">ST (Scheduled Tribe)</option>
+                    <option value="Minority">Minority (Muslim, Christian, Sikh, Jain, Buddhist, Parsi)</option>
+                    <option value="EWS">EWS (Economically Weaker Section)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Income Certificate Availability</label>
+                  <select
+                    value={profileForm.incomeCertificateAvailable ? 'yes' : 'no'}
+                    onChange={e => setProfileForm({ ...profileForm, incomeCertificateAvailable: e.target.value === 'yes' })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  >
+                    <option value="yes">Available / Issued</option>
+                    <option value="no">Not yet issued / Applied</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3 pt-4">
+                  <input
+                    type="checkbox"
+                    id="isDisabilityCheck"
+                    checked={profileForm.isDisability}
+                    onChange={e => setProfileForm({ ...profileForm, isDisability: e.target.checked })}
+                    className="w-4 h-4 text-teal-600 rounded"
+                  />
+                  <label htmlFor="isDisabilityCheck" className="font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    Specially-Abled / Benchmark Disability (&ge; 40%)
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3 pt-4">
+                  <input
+                    type="checkbox"
+                    id="isHosteliteCheck"
+                    checked={profileForm.isHostelite || false}
+                    onChange={e => setProfileForm({ ...profileForm, isHostelite: e.target.checked })}
+                    className="w-4 h-4 text-teal-600 rounded"
+                  />
+                  <label htmlFor="isHosteliteCheck" className="font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    Staying in Hostel / Paying Guest (Away from home)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Save Buttons */}
+            <div className="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(true)}
+                className="text-xs font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline flex items-center gap-1.5"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Delete Account & Erase All Records</span>
+              </button>
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="px-6 py-3 bg-teal-600 hover:bg-teal-500 text-white font-extrabold rounded-2xl shadow-lg shadow-teal-600/20 text-xs sm:text-sm flex items-center gap-2 transition-all hover:scale-[1.02]"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingProfile ? 'Saving...' : 'Save Profile Changes'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Account Deletion Confirmation Modal */}
+          {deleteConfirmOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+              <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+                <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="text-base font-extrabold text-slate-950 dark:text-white">
+                    Confirm Permanent Account Deletion
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                    This will permanently delete your student profile ({studentProfileId}), all uploaded vault documents, application tracking records, and notification history. This action cannot be reversed.
+                  </p>
+                </div>
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    onClick={() => setDeleteConfirmOpen(false)}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleDeleteAccountConfirm}
+                    disabled={isDeleting}
+                    className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20"
+                  >
+                    {isDeleting ? 'Deleting...' : 'Yes, Delete Permanently'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. DOCUMENTS VAULT TAB */}
+      {activeTab === 'documents' && (
+        <DocumentVault 
+          schemes={schemes} 
+          onSelectScheme={onSelectScheme} 
+        />
+      )}
+
+      {/* 6. TRACKER TAB */}
       {activeTab === 'tracker' && (
         <ApplicationTracker schemes={schemes} onSelectScheme={onSelectScheme} />
       )}
 
-      {/* 5. SAVED SCHEMES TAB */}
+      {/* 7. SAVED SCHEMES TAB */}
       {activeTab === 'saved' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -420,83 +866,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               ))}
             </div>
           )}
-        </div>
-      )}
-
-      {/* 6. DOCUMENTS CHECKLIST TAB */}
-      {activeTab === 'documents' && (
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-lg font-extrabold text-slate-950 dark:text-white">Document Preparation Checklist</h3>
-            <p className="text-xs text-slate-400">Keep track of which certificates and approvals you have verified.</p>
-          </div>
-
-          <form onSubmit={handleAddDocument} className="flex gap-3 bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
-            <input
-              type="text"
-              value={newDocName}
-              onChange={(e) => setNewDocName(e.target.value)}
-              placeholder="e.g. Caste & Income Certificate (RD Number), College Bonafide, Fee Receipt..."
-              className="flex-grow px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
-            <button
-              type="submit"
-              className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-2xl text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              Add Item
-            </button>
-          </form>
-
-          <div className="space-y-3">
-            {documents.length === 0 ? (
-              <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-xs text-slate-400">
-                No documents added yet. Add items above to track your readiness.
-              </div>
-            ) : (
-              documents.map(doc => (
-                <div 
-                  key={doc.id} 
-                  className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => handleToggleDocStatus(doc.id)}
-                      className={`w-6 h-6 rounded-lg border flex items-center justify-center transition-colors ${
-                        doc.status === 'Verified'
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-slate-300 dark:border-slate-700 hover:border-emerald-500'
-                      }`}
-                    >
-                      {doc.status === 'Verified' && <Check className="w-4 h-4" />}
-                    </button>
-                    <div>
-                      <h4 className={`text-xs sm:text-sm font-bold ${doc.status === 'Verified' ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}`}>
-                        {doc.name}
-                      </h4>
-                      <p className="text-[10px] text-slate-400">Added on {doc.uploadedAt}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
-                      doc.status === 'Verified'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                    }`}>
-                      {doc.status}
-                    </span>
-                    <button 
-                      onClick={() => handleDeleteDocument(doc.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
         </div>
       )}
 

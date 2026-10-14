@@ -223,7 +223,7 @@ Student Profile:
 ${JSON.stringify(userContext || {})}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash',
+      model: 'gemini-3.8-flash',
       contents: [{ role: 'user', parts: [{ text: prompt }] }]
     });
 
@@ -231,6 +231,143 @@ ${JSON.stringify(userContext || {})}`;
   } catch (err: any) {
     console.error('Explain notification error:', err);
     res.status(500).json({ error: err.message || 'Failed to explain notification.' });
+  }
+});
+
+// POST: Server-Side Automatic Eligibility Evaluation Engine
+app.post('/api/eligibility/evaluate', (req, res) => {
+  try {
+    const { profile, schemes: clientSchemes } = req.body;
+    if (!profile) {
+      return res.status(400).json({ error: 'Student profile payload is required.' });
+    }
+
+    const {
+      annualIncome = 0,
+      educationLevel = 'Undergraduate',
+      state = 'All',
+      category = 'General',
+      marksPercentage = 0,
+      gender = 'All',
+      isDisability = false
+    } = profile;
+
+    // Evaluate each scheme against rules
+    const schemesToEvaluate = (clientSchemes && Array.isArray(clientSchemes) && clientSchemes.length > 0) 
+      ? clientSchemes 
+      : [];
+
+    const evaluations = schemesToEvaluate.map((scheme: any) => {
+      const matchedCriteria: string[] = [];
+      const failedCriteria: string[] = [];
+      const missingCriteria: string[] = [];
+      let scorePoints = 0;
+      let totalPoints = 0;
+
+      // 1. Income
+      totalPoints += 25;
+      if (typeof annualIncome === 'number' && annualIncome <= scheme.maxFamilyIncome) {
+        matchedCriteria.push(`Family Income (₹${annualIncome.toLocaleString()} is within cutoff ₹${scheme.maxFamilyIncome.toLocaleString()})`);
+        scorePoints += 25;
+      } else {
+        failedCriteria.push(`Family Income (₹${annualIncome.toLocaleString()} exceeds scheme limit of ₹${scheme.maxFamilyIncome.toLocaleString()})`);
+      }
+
+      // 2. Education level
+      totalPoints += 25;
+      const levels = Array.isArray(scheme.educationLevel) ? scheme.educationLevel : [scheme.educationLevel];
+      if (levels.includes(educationLevel) || levels.includes('All')) {
+        matchedCriteria.push(`Education Level (${educationLevel} meets course requirement)`);
+        scorePoints += 25;
+      } else {
+        failedCriteria.push(`Education Level (${educationLevel} is not in eligible courses: ${levels.join(', ')})`);
+      }
+
+      // 3. State / Domicile
+      totalPoints += 15;
+      const states = Array.isArray(scheme.eligibleStates) ? scheme.eligibleStates : [scheme.eligibleStates];
+      if (states.includes('All') || states.includes(state)) {
+        matchedCriteria.push(`Domicile State (${state} is eligible)`);
+        scorePoints += 15;
+      } else {
+        failedCriteria.push(`Domicile State (${state} is not in covered regions: ${states.join(', ')})`);
+      }
+
+      // 4. Social Category
+      totalPoints += 15;
+      const categories = Array.isArray(scheme.eligibleCategories) ? scheme.eligibleCategories : [scheme.eligibleCategories];
+      if (categories.includes('All') || categories.includes(category)) {
+        matchedCriteria.push(`Category (${category} meets quota criteria)`);
+        scorePoints += 15;
+      } else {
+        failedCriteria.push(`Category (${category} does not match eligible groups: ${categories.join(', ')})`);
+      }
+
+      // 5. Academic Marks
+      if (scheme.minMarksPercentage !== undefined && scheme.minMarksPercentage !== null) {
+        totalPoints += 10;
+        if (marksPercentage >= scheme.minMarksPercentage) {
+          matchedCriteria.push(`Marks (${marksPercentage}% meets minimum ${scheme.minMarksPercentage}%)`);
+          scorePoints += 10;
+        } else {
+          failedCriteria.push(`Marks (${marksPercentage}% is below cut-off of ${scheme.minMarksPercentage}%)`);
+        }
+      }
+
+      // 6. Gender
+      if (scheme.genderRequirement && scheme.genderRequirement !== 'All') {
+        totalPoints += 10;
+        if (gender === scheme.genderRequirement) {
+          matchedCriteria.push(`Gender requirement (${scheme.genderRequirement}) fulfilled`);
+          scorePoints += 10;
+        } else {
+          failedCriteria.push(`Gender requirement (${scheme.genderRequirement} only) not met`);
+        }
+      }
+
+      // 7. Disability
+      if (scheme.disabilityEligible) {
+        totalPoints += 10;
+        if (isDisability) {
+          matchedCriteria.push('Benchmark disability criteria met');
+          scorePoints += 10;
+        } else {
+          failedCriteria.push('Requires certified benchmark disability (>=40%)');
+        }
+      }
+
+      const matchScore = Math.round((scorePoints / Math.max(totalPoints, 1)) * 100);
+      let status: 'eligible' | 'potential' | 'ineligible';
+      if (failedCriteria.length > 0) {
+        status = 'ineligible';
+      } else if (matchScore >= 80) {
+        status = 'eligible';
+      } else {
+        status = 'potential';
+      }
+
+      return {
+        schemeId: scheme.id,
+        schemeName: scheme.name,
+        status,
+        matchScore,
+        matchedCriteria,
+        failedCriteria,
+        missingCriteria,
+        actionUrl: scheme.applicationUrl,
+        deadline: scheme.deadline
+      };
+    });
+
+    res.json({
+      success: true,
+      evaluatedAt: new Date().toISOString(),
+      profileSnapshot: { state, category, educationLevel, annualIncome, marksPercentage },
+      results: evaluations
+    });
+  } catch (error: any) {
+    console.error('Server eligibility evaluation error:', error);
+    res.status(500).json({ error: error.message || 'Server eligibility check failed.' });
   }
 });
 
@@ -243,10 +380,16 @@ app.post('/api/chat', async (req, res) => {
       return res.status(500).json({ error: 'Gemini API key is not configured on the server.' });
     }
 
-    const systemInstruction = `You are Setu AI, an expert, empathetic, and knowledgeable scholarship and government welfare scheme advisor for Indian students and citizens. 
-You help users discover schemes matching their circumstances, explain eligibility criteria clearly, guide them through document preparation, and point them to official portals (like NSP, SSP Karnataka, myScheme).
-Always be precise, encouraging, and transparent. Never fabricate government schemes or deadlines.
-User Profile Context: ${JSON.stringify(userContext || {})}`;
+    const preferredLanguage = userContext?.preferredLanguage || 'English';
+
+    const systemInstruction = `You are Setu AI, an expert, empathetic, and knowledgeable scholarship and welfare scheme advisor for Indian students.
+Core Directives:
+1. Ground your answers in official Indian government portals (such as NSP scholarships.gov.in, Karnataka SSP ssp.karnataka.gov.in, UP scholarship.up.gov.in, MahaDBT, Bihar PMS, WB SVMCM, and verified CSR trusts like Reliance Foundation and Tata Trusts).
+2. Answer the user in their requested language (${preferredLanguage} / English / Hindi / Kannada / Telugu / Tamil / Marathi / Bengali).
+3. If they ask about eligibility, break down requirements by: Income Limit, Social Category, Academic Marks Cutoff, and Domicile State.
+4. Always list official application portal URLs and caution students against fraudulent agents or fee charging.
+5. Provide actionable next steps: documents to prepare, portal to register, and deadline awareness.
+6. User Profile Context: ${JSON.stringify(userContext || {})}`;
 
     // Format history for Gemini
     const chatHistory = (messages || []).slice(0, -1).map((m: any) => ({
@@ -257,9 +400,9 @@ User Profile Context: ${JSON.stringify(userContext || {})}`;
     const lastMessage = messages[messages.length - 1]?.content || 'Hello';
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash',
+      model: 'gemini-3.8-flash',
       contents: [
-        { role: 'user', parts: [{ text: `System Instruction: ${systemInstruction}\n\nChat History:\n${JSON.stringify(chatHistory)}\n\nUser: ${lastMessage}` }] }
+        { role: 'user', parts: [{ text: `System Instruction: ${systemInstruction}\n\nChat History:\n${JSON.stringify(chatHistory)}\n\nUser Question: ${lastMessage}` }] }
       ]
     });
 

@@ -24,6 +24,11 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
+      // Subcollection for documents
+      match /documents/{documentId} {
+        allow read, write: if isOwner(userId);
+      }
+
       // Subcollection for preferences
       match /preferences/{prefId} {
         allow read, write: if isOwner(userId);

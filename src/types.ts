@@ -119,27 +119,78 @@ export interface SyncStatus {
   recentLogs: SyncLog[];
 }
 
+export type DocumentStatus = 'Verified' | 'Uploaded' | 'Pending Review' | 'Review Required' | 'Expired';
+
+export interface DocumentItem {
+  id: string;
+  name: string;
+  documentType: string;
+  fileType: string;
+  fileSize?: number;
+  uploadedAt: string;
+  expiryDate?: string;
+  status: DocumentStatus;
+  notes?: string;
+  url?: string;
+  dataUrl?: string;
+}
+
+export interface DetailedStudentProfile {
+  // Personal Details
+  fullName: string;
+  dob?: string;
+  age?: number;
+  gender: 'Female' | 'Male' | 'Transgender' | 'Other';
+  state: string;
+  district?: string;
+  contactEmail: string;
+  phoneNumber?: string;
+  preferredLanguage: string;
+  
+  // Education Details
+  educationCategory: 'School' | 'Diploma' | 'Undergraduate' | 'Postgraduate' | 'PhD' | 'Vocational' | 'Professional';
+  courseName?: string;
+  currentYearOrSemester?: string;
+  courseDurationYears?: number;
+  institutionName?: string;
+  universityOrBoard?: string;
+  institutionType?: 'Government' | 'Aided' | 'Private' | 'Autonomous';
+  admissionStatus?: 'Regular' | 'Lateral Entry' | 'Distance' | 'Provisional';
+  marksPercentage: number;
+  previousExamName?: string;
+  academicYear?: string;
+  isRenewalApplicant?: boolean;
+
+  // Financial & Eligibility
+  annualFamilyIncome: number;
+  incomeCertificateAvailable: boolean;
+  domicileState: string;
+  socialCategory: 'General' | 'OBC' | 'SC' | 'ST' | 'Minority' | 'EWS';
+  isDisability: boolean;
+  disabilityPercentage?: number;
+  hasUdidCard?: boolean;
+  isHostelite?: boolean;
+  previousScholarshipReceived?: boolean;
+  previousScholarshipDetails?: string;
+}
+
 export interface UserData {
   uid: string;
+  studentProfileId?: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
   role: UserRole;
+  isEmailVerified?: boolean;
+  phoneNumber?: string;
   profile?: UserProfile;
+  detailedProfile?: DetailedStudentProfile;
   savedSchemeIds: string[];
   applications: ApplicationItem[];
   documents: DocumentItem[];
   notifications?: NotificationItem[];
   preferences?: NotificationPreferences;
-}
-
-export interface DocumentItem {
-  id: string;
-  name: string;
-  type: string;
-  uploadedAt: string;
-  status: 'Verified' | 'Pending Review' | 'Required';
-  url?: string;
+  accountCreatedAt?: string;
 }
 
 export interface ChatMessage {
@@ -148,3 +199,4 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
 }
+

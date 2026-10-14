@@ -14,13 +14,14 @@ import {
   Mic
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { ChatMessage } from '../types';
 import { useToast } from './Toast';
 import { VoiceInputModal } from './VoiceInputModal';
 
-
 export const AiAssistant: React.FC = () => {
   const { userData } = useAuth();
+  const { language, t } = useLanguage();
   const { showToast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -79,7 +80,13 @@ How can I assist your educational journey today?`,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: [...messages, userMsg],
-          userContext: userData?.profile || {}
+          userContext: {
+            ...(userData?.profile || {}),
+            ...(userData?.detailedProfile || {}),
+            displayName: userData?.displayName,
+            studentProfileId: userData?.studentProfileId,
+            preferredLanguage: language
+          }
         })
       });
 

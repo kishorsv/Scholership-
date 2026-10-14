@@ -2,7 +2,7 @@ export interface Scheme {
   id: string;
   name: string;
   department: string;
-  category: 'Central' | 'State (Karnataka)' | 'State (Other)' | 'Minority' | 'Disability' | 'Women & Girls' | 'SC/ST/OBC' | 'Vocational';
+  category: 'Central' | 'State (Karnataka)' | 'State (Other)' | 'Minority' | 'Disability' | 'Women & Girls' | 'SC/ST/OBC' | 'Vocational' | 'Corporate & CSR';
   educationLevel: ('School' | 'Diploma' | 'Undergraduate' | 'Postgraduate' | 'PhD' | 'Vocational' | 'Professional')[];
   minAge?: number;
   maxAge?: number;
@@ -267,5 +267,242 @@ export const INITIAL_SCHEMES: Scheme[] = [
     faqs: [
       { q: 'Is this applicable for private ITI students?', a: 'Only government and aided ITIs are covered under this direct stipend.' }
     ]
+  },
+  {
+    id: 'central-sector-scheme-csss',
+    name: 'Central Sector Scheme of Scholarship for College and University Students (CSSS)',
+    department: 'Department of Higher Education, Ministry of Education, Govt of India',
+    category: 'Central',
+    educationLevel: ['Undergraduate', 'Postgraduate', 'Professional'],
+    maxFamilyIncome: 450000,
+    minMarksPercentage: 80,
+    eligibleStates: ['All'],
+    eligibleCategories: ['All'],
+    benefitAmount: '₹12,000/year at graduation level for 3 years; ₹20,000/year at post-graduation level',
+    description: 'Providing financial support to meritorious students from low-income families to meet part of their day-to-day expenses while pursuing higher studies after Class 12th.',
+    deadline: '2026-11-30',
+    applicationUrl: 'https://scholarships.gov.in',
+    sourceUrl: 'https://www.myscheme.gov.in/schemes/csss',
+    verificationDate: '2026-09-12',
+    requiredDocuments: [
+      'Class 12th Board Marksheet (Top 20th percentile)',
+      'Income Certificate issued by Revenue Authority',
+      'Aadhaar Card copy',
+      'College Bonafide Certificate & Fee Receipt'
+    ],
+    faqs: [
+      { q: 'Is this renewable every academic year?', a: 'Yes, requires 50% marks and 75% attendance in annual college exams.' }
+    ]
+  },
+  {
+    id: 'up-postmatric-scholarship',
+    name: 'Uttar Pradesh Dashmottar Post Matric Scholarship & Fee Reimbursement',
+    department: 'Social Welfare Department, Government of Uttar Pradesh',
+    category: 'State (Other)',
+    educationLevel: ['Diploma', 'Undergraduate', 'Postgraduate', 'Professional'],
+    maxFamilyIncome: 250000,
+    minMarksPercentage: 50,
+    eligibleStates: ['Uttar Pradesh'],
+    eligibleCategories: ['General', 'OBC', 'SC', 'ST', 'Minority', 'EWS'],
+    benefitAmount: 'Full non-refundable college fee reimbursement + Monthly maintenance allowance',
+    description: 'State flagship scholarship program reimbursing college tuition fees for UP domicile students enrolled in universities, medical, engineering, and polytechnic institutes.',
+    deadline: '2026-12-20',
+    applicationUrl: 'https://scholarship.up.gov.in',
+    sourceUrl: 'https://scholarship.up.gov.in',
+    verificationDate: '2026-10-02',
+    requiredDocuments: [
+      'UP Domicile / Residence Certificate',
+      'Income Certificate (verified via eDistrict UP)',
+      'Caste Certificate (for OBC/SC/ST)',
+      'College Fee Receipt & Bonafide Form',
+      'High School & Intermediate Marksheets'
+    ],
+    faqs: [
+      { q: 'Can UP domicile students studying outside UP apply?', a: 'Yes, if enrolled in a recognized institution outside UP, select "Other State" option on portal.' }
+    ]
+  },
+  {
+    id: 'mahadbt-postmatric-scholarship',
+    name: 'MahaDBT Post-Matric Tuition & Exam Fee Scholarship (Maharashtra)',
+    department: 'Social Justice and Special Assistance, Govt of Maharashtra',
+    category: 'State (Other)',
+    educationLevel: ['Undergraduate', 'Postgraduate', 'Diploma', 'Professional'],
+    maxFamilyIncome: 250000,
+    minMarksPercentage: 50,
+    eligibleStates: ['Maharashtra'],
+    eligibleCategories: ['OBC', 'SC', 'ST', 'EWS'],
+    benefitAmount: '100% Tuition Fee & Examination Fee reimbursement for SC/ST; 50% for OBC/EBC',
+    description: 'Direct Benefit Transfer scheme supporting higher technical and professional education fees across Maharashtra universities and colleges.',
+    deadline: '2026-12-31',
+    applicationUrl: 'https://mahadbt.maharashtra.gov.in',
+    sourceUrl: 'https://mahadbt.maharashtra.gov.in',
+    verificationDate: '2026-09-25',
+    requiredDocuments: [
+      'Maharashtra Domicile Certificate',
+      'Caste Validity Certificate (Mandatory for professional courses)',
+      'Competent Authority Income Certificate',
+      'Previous Year Marksheet & CAP Allotment Letter'
+    ],
+    faqs: [
+      { q: 'Is Caste Validity Certificate required at application?', a: 'Yes, especially for engineering, medical, and pharmacy courses.' }
+    ]
+  },
+  {
+    id: 'bihar-postmatric-pms',
+    name: 'Bihar Post Matric Scholarship Portal Scheme (PMS Online)',
+    department: 'Education Department, Government of Bihar',
+    category: 'State (Other)',
+    educationLevel: ['Diploma', 'Undergraduate', 'Postgraduate', 'Vocational'],
+    maxFamilyIncome: 300000,
+    minMarksPercentage: 50,
+    eligibleStates: ['Bihar'],
+    eligibleCategories: ['OBC', 'SC', 'ST'],
+    benefitAmount: 'Tuition fees + maintenance stipend directly into student Aadhaar-seeded bank account',
+    description: 'Special portal created by Bihar government to fast-track scholarship disbursement for backward and scheduled caste students within and outside Bihar.',
+    deadline: '2026-11-28',
+    applicationUrl: 'https://pmsonline.bih.nic.in',
+    sourceUrl: 'https://pmsonline.bih.nic.in',
+    verificationDate: '2026-09-18',
+    requiredDocuments: [
+      'Bihar Residential Certificate',
+      'Current Financial Year Income Certificate',
+      'Caste Certificate',
+      'Bonafide Certificate on College Letterhead',
+      'Fee Structure & Last Exam Marksheet'
+    ],
+    faqs: [
+      { q: 'How long does institution verification take?', a: 'Institutions verify applications within 14 days before district nodal approval.' }
+    ]
+  },
+  {
+    id: 'svmcm-westbengal',
+    name: 'Swami Vivekananda Merit-cum-Means Scholarship (SVMCM West Bengal)',
+    department: 'Higher Education Department, Govt of West Bengal',
+    category: 'State (Other)',
+    educationLevel: ['School', 'Undergraduate', 'Postgraduate', 'Diploma', 'Professional'],
+    maxFamilyIncome: 250000,
+    minMarksPercentage: 60,
+    eligibleStates: ['West Bengal'],
+    eligibleCategories: ['All'],
+    benefitAmount: '₹12,000 to ₹60,000 per annum depending on course level (Degree, Medical, Engineering)',
+    description: 'Empowering meritorious students of economically weaker sections in West Bengal pursuing higher secondary, undergraduate, and postgraduate studies.',
+    deadline: '2026-12-15',
+    applicationUrl: 'https://svmcm.wbhed.gov.in',
+    sourceUrl: 'https://svmcm.wbhed.gov.in',
+    verificationDate: '2026-09-30',
+    requiredDocuments: [
+      'Madhyamik / HS examination mark sheet',
+      'Income Certificate issued by BDO/SDO/Joint BDO',
+      'West Bengal Domicile proof (Ration card / Voter card / Aadhaar)',
+      'Admission fee receipt & Bank passbook'
+    ],
+    faqs: [
+      { q: 'What is the cutoff percentage for Class 10/12 passouts?', a: 'Minimum 60% aggregate in the qualifying board examination.' }
+    ]
+  },
+  {
+    id: 'reliance-ug-scholarship',
+    name: 'Reliance Foundation Undergraduate Scholarships',
+    department: 'Reliance Foundation (CSR Initiative)',
+    category: 'Corporate & CSR',
+    educationLevel: ['Undergraduate'],
+    maxFamilyIncome: 1500000,
+    minMarksPercentage: 60,
+    eligibleStates: ['All'],
+    eligibleCategories: ['All'],
+    benefitAmount: 'Up to ₹2,00,000 over the duration of degree + Mentorship & Leadership development',
+    description: 'Supporting 5,000 meritorious undergraduate students each year across all disciplines, offering financial grant, networking, and soft-skills bootcamps.',
+    deadline: '2026-11-20',
+    applicationUrl: 'https://www.scholarships.reliancefoundation.org',
+    sourceUrl: 'https://www.reliancefoundation.org/our-work/education/scholarships',
+    verificationDate: '2026-10-01',
+    requiredDocuments: [
+      'Class 12th Marksheet (>= 60%)',
+      'Proof of admission in full-time 1st year undergraduate degree',
+      'Family Income Proof (ITR / Income Certificate / Salary Slip)',
+      'Aadhaar Card'
+    ],
+    faqs: [
+      { q: 'Is there an aptitude test?', a: 'Yes, an online 60-minute aptitude test is conducted for shortlisted candidates.' }
+    ]
+  },
+  {
+    id: 'tata-trusts-means-grant',
+    name: 'Tata Trusts Means-Grant for Higher Education & Professional Courses',
+    department: 'Tata Trusts Philanthropic Division',
+    category: 'Corporate & CSR',
+    educationLevel: ['Undergraduate', 'Postgraduate', 'Professional'],
+    maxFamilyIncome: 500000,
+    minMarksPercentage: 60,
+    eligibleStates: ['All'],
+    eligibleCategories: ['All'],
+    benefitAmount: 'Partial to full college tuition fee grant (typically ₹30,000 to ₹75,000/year)',
+    description: 'Need-based financial grants to underprivileged students pursuing professional courses (Engineering, Medicine, Pharmacy, Nursing, Law) in recognized Indian institutions.',
+    deadline: '2026-12-05',
+    applicationUrl: 'https://www.tatatrusts.org',
+    sourceUrl: 'https://www.tatatrusts.org/our-work/education/individual-grants-programme',
+    verificationDate: '2026-09-10',
+    requiredDocuments: [
+      'Official Fee Structure letter from College',
+      'Current & Past Marksheets',
+      'Family Income Proof (< ₹5 Lakhs p.a.)',
+      'Cancelled Cheque / Bank Passbook of Institution or Student'
+    ],
+    faqs: [
+      { q: 'Are funds disbursed directly to college or student?', a: 'Depending on institute rules, funds are wired directly to the college account or student bank account.' }
+    ]
+  },
+  {
+    id: 'hdfc-badhte-kadam',
+    name: "HDFC Bank Parivartan's Educational Crisis Support / Badhte Kadam",
+    department: 'HDFC Bank Parivartan CSR Program',
+    category: 'Corporate & CSR',
+    educationLevel: ['School', 'Undergraduate', 'Postgraduate', 'Diploma', 'Professional'],
+    maxFamilyIncome: 600000,
+    minMarksPercentage: 55,
+    eligibleStates: ['All'],
+    eligibleCategories: ['All'],
+    benefitAmount: 'Up to ₹75,000 one-time grant for tuition fees and study materials',
+    description: 'Supporting students from economically vulnerable backgrounds who are facing financial hardship, ensuring they can continue education without dropping out.',
+    deadline: '2026-11-15',
+    applicationUrl: 'https://www.hdfcbank.com/personal/about-us/corporate-social-responsibility',
+    sourceUrl: 'https://www.buddy4study.com/page/hdfc-bank-parivartans-ecss-programme',
+    verificationDate: '2026-08-30',
+    requiredDocuments: [
+      'Previous Academic Marksheet (>= 55%)',
+      'Admission Letter & Fee Receipt for Current Academic Year',
+      'Income Certificate / BPL Card / Salary Slip',
+      'Crisis Proof (Medical emergency / Loss of earning parent, if applicable)'
+    ],
+    faqs: [
+      { q: 'Can students who received other scholarships apply?', a: 'Yes, if other funding does not cover total institutional tuition costs.' }
+    ]
+  },
+  {
+    id: 'ongc-foundation-scholarship',
+    name: 'ONGC Foundation Scholarship for Meritorious SC/ST/OBC Students',
+    department: 'ONGC Foundation (CSR initiative of Oil and Natural Gas Corporation Ltd)',
+    category: 'Corporate & CSR',
+    educationLevel: ['Undergraduate', 'Postgraduate', 'Professional'],
+    maxFamilyIncome: 200000,
+    minMarksPercentage: 60,
+    eligibleStates: ['All'],
+    eligibleCategories: ['OBC', 'SC', 'ST'],
+    benefitAmount: '₹48,000 per annum (₹4,000 per month)',
+    description: 'Financial assistance to students enrolled in 1st year of Engineering, MBBS, MBA, or Master in Geophysics/Geology across top universities in India.',
+    deadline: '2026-12-10',
+    applicationUrl: 'https://www.ongcscholar.org',
+    sourceUrl: 'https://www.ongcscholar.org',
+    verificationDate: '2026-09-08',
+    requiredDocuments: [
+      'Class 12th Marks Sheet (for UG) / Graduation Marksheet (for PG)',
+      'Caste Certificate (SC/ST/OBC-NCL)',
+      'Income Certificate (Family income <= 2 Lakhs p.a.)',
+      'Bank Account details linked with Aadhaar (ECS mandate)'
+    ],
+    faqs: [
+      { q: 'What age limit applies?', a: 'Maximum 30 years as of the application cut-off date.' }
+    ]
   }
 ];
+

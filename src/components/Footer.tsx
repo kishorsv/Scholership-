@@ -105,12 +105,45 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <a 
-                  href="https://online-inspire.gov.in" 
+                  href="https://scholarship.up.gov.in" 
                   target="_blank" 
                   rel="noreferrer" 
                   className="hover:text-teal-400 transition-colors flex items-center gap-1.5"
                 >
-                  <span>DST INSPIRE Fellowship Portal</span>
+                  <span>UP Dashmottar Scholarship Portal</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://mahadbt.maharashtra.gov.in" 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="hover:text-teal-400 transition-colors flex items-center gap-1.5"
+                >
+                  <span>Maharashtra MahaDBT Portal</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://pmsonline.bih.nic.in" 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="hover:text-teal-400 transition-colors flex items-center gap-1.5"
+                >
+                  <span>Bihar Post Matric Portal (PMS)</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://svmcm.wbhed.gov.in" 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="hover:text-teal-400 transition-colors flex items-center gap-1.5"
+                >
+                  <span>West Bengal SVMCM Portal</span>
                   <ExternalLink className="w-3 h-3 text-slate-500" />
                 </a>
               </li>
@@ -125,20 +158,29 @@ export const Footer: React.FC = () => {
             <p className="text-xs leading-relaxed text-slate-400 mb-3">
               ScholarSetu AI provides deterministic eligibility checks and document guidance. We do not claim government affiliation or guarantee sanction of benefits. Final decisions rest solely with the respective government departments.
             </p>
-            <p className="text-[11px] text-slate-500">
-              Built with care for students and citizens across India.
-            </p>
+            <div className="pt-2 border-t border-slate-900">
+              <span className="text-[11px] font-bold text-slate-300 block mb-1.5">Indian Languages Supported:</span>
+              <div className="flex flex-wrap gap-1 text-[10px] text-teal-400">
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">English</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">हिन्दी</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">ಕನ್ನಡ</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">తెలుగు</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">தமிழ்</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">मराठी</span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">বাংলা</span>
+              </div>
+            </div>
           </div>
 
         </div>
 
         {/* Bottom Legal Strip */}
         <div className="border-t border-slate-900 pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} ScholarSetu AI. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} ScholarSetu AI. Empowering students across India with genuine official welfare schemes.</p>
           <div className="flex items-center gap-5 mt-4 sm:mt-0">
             <span className="hover:text-slate-400 cursor-pointer">Privacy Principles</span>
             <span className="hover:text-slate-400 cursor-pointer">Terms of Service</span>
-            <span className="hover:text-slate-400 cursor-pointer">Data Policy</span>
+            <span className="hover:text-slate-400 cursor-pointer">Document Vault Security</span>
           </div>
         </div>
 

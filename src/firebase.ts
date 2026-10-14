@@ -8,6 +8,9 @@ import {
   signOut, 
   onAuthStateChanged,
   updateProfile,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  deleteUser,
   User 
 } from 'firebase/auth';
 import { 
@@ -53,6 +56,9 @@ export {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  deleteUser,
   collection,
   doc,
   getDoc,
