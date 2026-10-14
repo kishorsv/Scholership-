@@ -346,8 +346,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Sparkles className="w-4 h-4 text-amber-500" />
             Setu AI Assistant
           </button>
+
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between px-3.5 py-1">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Appearance</span>
+            <ThemeToggle showLabel={true} />
+          </div>
+
           {!currentUser && (
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col gap-2">
+            <div className="pt-2 flex flex-col gap-2">
               <button
                 onClick={() => { loginAsGuest(); setMobileMenuOpen(false); }}
                 className="w-full text-center py-2.5 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 rounded-xl text-xs font-bold border border-teal-200 dark:border-teal-800"
