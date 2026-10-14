@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, ProtectedRoute } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ToastProvider } from './components/Toast';
@@ -103,12 +103,14 @@ function MainApp() {
         )}
 
         {(currentTab === 'dashboard' || currentTab === 'vault' || currentTab === 'documents') && (
-          <StudentDashboard
-            schemes={schemes}
-            onSelectScheme={(scheme) => setSelectedScheme(scheme)}
-            onNavigateEligibility={() => setCurrentTab('eligibility')}
-            initialTab={currentTab === 'vault' || currentTab === 'documents' ? 'documents' : 'overview'}
-          />
+          <ProtectedRoute onOpenAuth={() => setAuthModalOpen(true)}>
+            <StudentDashboard
+              schemes={schemes}
+              onSelectScheme={(scheme) => setSelectedScheme(scheme)}
+              onNavigateEligibility={() => setCurrentTab('eligibility')}
+              initialTab={currentTab === 'vault' || currentTab === 'documents' ? 'documents' : 'overview'}
+            />
+          </ProtectedRoute>
         )}
 
         {currentTab === 'notifications' && (
@@ -124,11 +126,17 @@ function MainApp() {
         )}
 
         {currentTab === 'admin' && (
-          <AdminDashboard
-            schemes={schemes}
-            onAddScheme={handleAddScheme}
-            onDeleteScheme={handleDeleteScheme}
-          />
+          <ProtectedRoute 
+            onOpenAuth={() => setAuthModalOpen(true)}
+            title="Administrator Portal"
+            subtitle="Please sign in with administrator credentials or use demo session to manage schemes."
+          >
+            <AdminDashboard
+              schemes={schemes}
+              onAddScheme={handleAddScheme}
+              onDeleteScheme={handleDeleteScheme}
+            />
+          </ProtectedRoute>
         )}
       </main>
 

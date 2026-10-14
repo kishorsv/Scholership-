@@ -20,10 +20,13 @@ import {
 import { UserData, DocumentItem, ApplicationItem, DetailedStudentProfile } from '../types';
 import { UserProfile } from '../utils/eligibilityEngine';
 
+import { ShieldCheck } from 'lucide-react';
+
 interface AuthContextType {
   currentUser: any | null;
   userData: UserData | null;
   loading: boolean;
+  isAuthenticated: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (e: string, p: string) => Promise<void>;
   signUpWithEmail: (e: string, p: string, name: string) => Promise<void>;
@@ -36,6 +39,7 @@ interface AuthContextType {
   updateApplications: (apps: ApplicationItem[]) => Promise<void>;
   toggleSaveScheme: (schemeId: string) => Promise<void>;
   loginAsGuest: () => void;
+  requireAuth: (callback?: () => void) => boolean;
   isGuest: boolean;
 }
 
@@ -380,11 +384,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser({ uid: 'guest-user-123', email: 'guest@scholarsetu.ai', displayName: 'Aarav Sharma' });
   };
 
+  const isAuthenticated = Boolean(currentUser || isGuest);
+
+  const requireAuth = (callback?: () => void): boolean => {
+    if (isAuthenticated) {
+      if (callback) callback();
+      return true;
+    }
+    return false;
+  };
+
   return (
     <AuthContext.Provider value={{
       currentUser,
       userData,
       loading,
+      isAuthenticated,
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
@@ -397,6 +412,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateApplications,
       toggleSaveScheme,
       loginAsGuest,
+      requireAuth,
       isGuest
     }}>
       {children}
@@ -408,4 +424,61 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
+};
+
+export interface ProtectedRouteProps {
+  children: React.ReactNode;
+  onOpenAuth?: () => void;
+  title?: string;
+  subtitle?: string;
+}
+
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
+  children, 
+  onOpenAuth,
+  title = "Authentication Required",
+  subtitle = "Please sign in or use quick demo mode to view this student vault & dashboard."
+}) => {
+  const { isAuthenticated, loading, loginAsGuest } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-[50vh] flex flex-col items-center justify-center p-8 space-y-4">
+        <div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-semibold text-slate-500">Verifying session...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="w-14 h-14 bg-teal-50 dark:bg-teal-950/60 rounded-2xl flex items-center justify-center mx-auto text-teal-600 dark:text-teal-400 shadow-xs">
+          <ShieldCheck className="w-8 h-8" />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">{subtitle}</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          {onOpenAuth && (
+            <button
+              onClick={onOpenAuth}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+            >
+              Sign In / Register
+            </button>
+          )}
+          <button
+            onClick={loginAsGuest}
+            className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition-all cursor-pointer"
+          >
+            Try Quick Demo
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
 };
