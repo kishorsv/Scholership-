@@ -109,6 +109,7 @@ function MainApp() {
               onSelectScheme={(scheme) => setSelectedScheme(scheme)}
               onNavigateEligibility={() => setCurrentTab('eligibility')}
               initialTab={currentTab === 'vault' || currentTab === 'documents' ? 'documents' : 'overview'}
+              onNavigateTab={(tab) => setCurrentTab(tab)}
             />
           </ProtectedRoute>
         )}

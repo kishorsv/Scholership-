@@ -12,7 +12,8 @@
         "photoURL": { "type": "string" },
         "role": { "type": "string", "enum": ["student", "admin"] },
         "isEmailVerified": { "type": "boolean" },
-        "phoneNumber": { "type": "string" }
+        "phoneNumber": { "type": "string" },
+        "preferences": { "type": "object" }
       },
       "required": ["uid"]
     },

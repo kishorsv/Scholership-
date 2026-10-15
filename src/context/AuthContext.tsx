@@ -17,7 +17,7 @@ import {
   updateDoc,
   deleteDoc
 } from '../firebase';
-import { UserData, DocumentItem, ApplicationItem, DetailedStudentProfile } from '../types';
+import { UserData, DocumentItem, ApplicationItem, DetailedStudentProfile, NotificationPreferences } from '../types';
 import { UserProfile } from '../utils/eligibilityEngine';
 
 import { ShieldCheck } from 'lucide-react';
@@ -38,6 +38,7 @@ interface AuthContextType {
   updateDocuments: (docs: DocumentItem[]) => Promise<void>;
   updateApplications: (apps: ApplicationItem[]) => Promise<void>;
   toggleSaveScheme: (schemeId: string) => Promise<void>;
+  updateNotificationPreferences: (prefs: Partial<NotificationPreferences>) => Promise<void>;
   loginAsGuest: () => void;
   requireAuth: (callback?: () => void) => boolean;
   isGuest: boolean;
@@ -263,6 +264,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateNotificationPreferences = async (prefs: Partial<NotificationPreferences>) => {
+    if (!currentUser && !isGuest) return;
+    const uid = currentUser ? currentUser.uid : 'guest-user';
+    const defaultPrefs: NotificationPreferences = {
+      inApp: true,
+      email: true,
+      browserPush: false,
+      deadlineIntervals: [30, 7, 3, 1],
+      newMatches: true,
+      schemeUpdates: true,
+      weeklyDigest: false,
+      quietHoursEnabled: false,
+      timeZone: 'Asia/Kolkata',
+      emailAddress: userData?.email || currentUser?.email || ''
+    };
+
+    const mergedPrefs: NotificationPreferences = {
+      ...(userData?.preferences || defaultPrefs),
+      ...prefs
+    };
+
+    const updated = {
+      ...userData,
+      preferences: mergedPrefs
+    } as UserData;
+    setUserData(updated);
+
+    if (!isGuest && currentUser) {
+      try {
+        const userDocRef = doc(db, 'users', uid);
+        await updateDoc(userDocRef, { preferences: mergedPrefs });
+      } catch (err) {
+        console.error('Error updating notification preferences in Firestore:', err);
+        throw err;
+      }
+    }
+  };
+
   const loginAsGuest = () => {
     setIsGuest(true);
     const guestData: UserData = {
@@ -378,6 +417,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isDisability: false,
         isHostelite: true,
         previousScholarshipReceived: false
+      },
+      preferences: {
+        inApp: true,
+        email: true,
+        browserPush: false,
+        deadlineIntervals: [30, 7, 3, 1],
+        newMatches: true,
+        schemeUpdates: true,
+        weeklyDigest: false,
+        quietHoursEnabled: false,
+        timeZone: 'Asia/Kolkata',
+        emailAddress: 'guest@scholarsetu.ai'
       }
     };
     setUserData(guestData);
@@ -411,6 +462,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateDocuments,
       updateApplications,
       toggleSaveScheme,
+      updateNotificationPreferences,
       loginAsGuest,
       requireAuth,
       isGuest
