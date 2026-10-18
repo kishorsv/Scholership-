@@ -243,6 +243,7 @@ app.post('/api/eligibility/evaluate', (req, res) => {
     }
 
     const {
+      age,
       annualIncome = 0,
       educationLevel = 'Undergraduate',
       state = 'All',
@@ -333,6 +334,19 @@ app.post('/api/eligibility/evaluate', (req, res) => {
           scorePoints += 10;
         } else {
           failedCriteria.push('Requires certified benchmark disability (>=40%)');
+        }
+      }
+
+      // 8. Age
+      if (typeof age === 'number' && age > 0) {
+        if (scheme.maxAge && age > scheme.maxAge) {
+          failedCriteria.push(`Age (${age} years exceeds maximum permissible age of ${scheme.maxAge} years)`);
+        } else if (scheme.minAge && age < scheme.minAge) {
+          failedCriteria.push(`Age (${age} years is below minimum required age of ${scheme.minAge} years)`);
+        } else if (scheme.maxAge || scheme.minAge) {
+          matchedCriteria.push(`Age requirement met (${age} years, within allowed range up to ${scheme.maxAge || 35} years)`);
+          scorePoints += 10;
+          totalPoints += 10;
         }
       }
 

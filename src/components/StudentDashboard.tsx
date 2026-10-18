@@ -112,6 +112,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   const [profileForm, setProfileForm] = useState<DetailedStudentProfile>(initialDetailed);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  React.useEffect(() => {
+    if (userData?.detailedProfile) {
+      setProfileForm(userData.detailedProfile);
+    } else if (userData?.profile) {
+      setProfileForm(prev => ({
+        ...prev,
+        age: userData.profile?.age ?? prev.age ?? 20,
+        domicileState: userData.profile?.state ?? prev.domicileState,
+        state: userData.profile?.state ?? prev.state,
+        socialCategory: (userData.profile?.category as any) ?? prev.socialCategory,
+        annualFamilyIncome: userData.profile?.annualIncome ?? prev.annualFamilyIncome,
+        educationCategory: (userData.profile?.educationLevel as any) ?? prev.educationCategory,
+        marksPercentage: userData.profile?.marksPercentage ?? prev.marksPercentage,
+        gender: (userData.profile?.gender as any) ?? prev.gender,
+        isDisability: userData.profile?.isDisability ?? prev.isDisability
+      }));
+    }
+  }, [userData?.detailedProfile, userData?.profile]);
+
   if (!currentUser) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-24 text-center space-y-4">
@@ -139,6 +158,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     { label: 'Social Category', filled: !!profile?.category },
     { label: 'Annual Income', filled: typeof profile?.annualIncome === 'number' },
     { label: 'Marks Percentage', filled: typeof profile?.marksPercentage === 'number' },
+    { label: 'Student Age', filled: typeof profile?.age === 'number' && profile.age > 0 },
   ];
   const filledCount = profileFields.filter(f => f.filled).length;
   const profileCompletionPercent = Math.round((filledCount / profileFields.length) * 100);
@@ -677,6 +697,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                     <span className="font-bold text-slate-900 dark:text-white">{profile.marksPercentage}%</span>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                    <span className="text-[10px] text-slate-400 block font-semibold">Student Age</span>
+                    <span className="font-bold text-teal-600 dark:text-teal-400">{profile.age || 20} Years</span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                     <span className="text-[10px] text-slate-400 block font-semibold">Gender</span>
                     <span className="font-bold text-slate-900 dark:text-white">{profile.gender}</span>
                   </div>
@@ -798,9 +822,115 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                   <input
                     type="date"
                     value={profileForm.dob || ''}
-                    onChange={e => setProfileForm({ ...profileForm, dob: e.target.value })}
+                    min="1980-01-01"
+                    max="2012-12-31"
+                    onChange={e => {
+                      const newDob = e.target.value;
+                      let calculatedAge = profileForm.age || 20;
+                      if (newDob) {
+                        const birthYear = new Date(newDob).getFullYear();
+                        if (!isNaN(birthYear) && birthYear > 1970 && birthYear <= 2026) {
+                          calculatedAge = 2026 - birthYear;
+                        }
+                      }
+                      setProfileForm({
+                        ...profileForm,
+                        dob: newDob,
+                        age: calculatedAge
+                      });
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                   />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Auto-syncs with your age selection
+                  </span>
+                </div>
+
+                {/* Age (Years) Field - Configured up to 35+ years */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-bold text-slate-700 dark:text-slate-300">
+                      Age (Years) *
+                    </label>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/80 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60">
+                      Up to 35+ Years
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={profileForm.age || 20}
+                      onChange={(e) => {
+                        const newAge = parseInt(e.target.value, 10);
+                        const birthYear = 2026 - newAge;
+                        setProfileForm(prev => ({
+                          ...prev,
+                          age: newAge,
+                          dob: `${birthYear}-01-01`
+                        }));
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+                    >
+                      {Array.from({ length: 22 }, (_, i) => i + 14).map((a) => (
+                        <option key={a} value={a}>
+                          {a} Years {a === 18 ? '(UG Entry)' : a === 22 ? '(Graduate)' : a === 25 ? '(Master/PG)' : a === 30 ? '(Ph.D Fellow)' : a === 35 ? '(Max Overseas/Fellowship)' : ''}
+                        </option>
+                      ))}
+                      <option value={36}>36 Years</option>
+                      <option value={37}>37 Years</option>
+                      <option value={38}>38 Years</option>
+                      <option value={39}>39 Years</option>
+                      <option value={40}>40 Years</option>
+                      <option value={42}>42 Years</option>
+                      <option value={45}>45 Years (Senior Fellow)</option>
+                    </select>
+
+                    <input
+                      type="number"
+                      min="14"
+                      max="45"
+                      value={profileForm.age || 20}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        if (!isNaN(val)) {
+                          const birthYear = 2026 - val;
+                          setProfileForm(prev => ({
+                            ...prev,
+                            age: val,
+                            dob: `${birthYear}-01-01`
+                          }));
+                        }
+                      }}
+                      className="w-20 px-2 py-2.5 text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold"
+                      title="Direct age input (up to 35+ years)"
+                    />
+                  </div>
+
+                  {/* Quick Select Buttons up to 35 years */}
+                  <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                    <span className="text-[10px] text-slate-400 mr-0.5">Quick:</span>
+                    {[18, 20, 22, 25, 28, 30, 32, 35].map((presetAge) => (
+                      <button
+                        key={presetAge}
+                        type="button"
+                        onClick={() => {
+                          const birthYear = 2026 - presetAge;
+                          setProfileForm(prev => ({
+                            ...prev,
+                            age: presetAge,
+                            dob: `${birthYear}-01-01`
+                          }));
+                        }}
+                        className={`px-1.5 py-0.5 text-[10px] font-bold rounded-md border transition-all ${
+                          profileForm.age === presetAge
+                            ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-500'
+                        }`}
+                      >
+                        {presetAge}y
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>

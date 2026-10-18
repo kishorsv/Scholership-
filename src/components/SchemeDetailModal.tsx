@@ -181,6 +181,18 @@ export const SchemeDetailModal: React.FC<SchemeDetailModalProps> = ({ scheme, on
                 <span className="text-slate-400 font-medium">State Domicile Requirement</span>
                 <span className="font-bold">{scheme.eligibleStates.join(', ')}</span>
               </div>
+              {(scheme.minAge || scheme.maxAge) && (
+                <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-slate-700">
+                  <span className="text-slate-400 font-medium">Age Requirement</span>
+                  <span className="font-bold">
+                    {scheme.minAge && scheme.maxAge
+                      ? `${scheme.minAge} to ${scheme.maxAge} Years`
+                      : scheme.maxAge
+                      ? `Up to ${scheme.maxAge} Years`
+                      : `From ${scheme.minAge} Years`}
+                  </span>
+                </div>
+              )}
               {scheme.minMarksPercentage && (
                 <div className="flex justify-between py-1">
                   <span className="text-slate-400 font-medium">Minimum Examination Percentage</span>

@@ -96,6 +96,19 @@ export function evaluateSchemeEligibility(profile: UserProfile, scheme: Scheme):
     }
   }
 
+  // 8. Age check (evaluated when scheme defines minAge or maxAge)
+  if (typeof profile.age === 'number' && profile.age > 0) {
+    if (scheme.maxAge !== undefined && profile.age > scheme.maxAge) {
+      failedCriteria.push(`Age (${profile.age} years exceeds maximum permissible age of ${scheme.maxAge} years)`);
+    } else if (scheme.minAge !== undefined && profile.age < scheme.minAge) {
+      failedCriteria.push(`Age (${profile.age} years is below minimum required age of ${scheme.minAge} years)`);
+    } else if (scheme.maxAge !== undefined || scheme.minAge !== undefined) {
+      matchedCriteria.push(`Age Requirement (${profile.age} years meets criteria up to ${scheme.maxAge || 35} years)`);
+      scorePoints += 10;
+      totalPoints += 10;
+    }
+  }
+
   const matchScore = Math.round((scorePoints / Math.max(totalPoints, 1)) * 100);
 
   let status: 'eligible' | 'potential' | 'ineligible';

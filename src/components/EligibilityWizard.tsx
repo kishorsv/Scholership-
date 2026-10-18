@@ -136,18 +136,65 @@ export const EligibilityWizard: React.FC<EligibilityWizardProps> = ({ onComplete
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1.5">
-                  Your Age (Years)
-                </label>
-                <input
-                  type="number"
-                  min="12"
-                  max="45"
-                  value={profile.age || 20}
-                  onChange={(e) => handleChange('age', parseInt(e.target.value) || 0)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-semibold"
-                />
-                <p className="text-[11px] text-slate-400 mt-1">Some schemes enforce age limits (e.g., INSPIRE is 17-22 years).</p>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-900 dark:text-white">
+                    Your Age (Years) *
+                  </label>
+                  <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold">
+                    Supported up to 35+ Years
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-3">
+                  <select
+                    value={profile.age || 20}
+                    onChange={(e) => handleChange('age', parseInt(e.target.value, 10) || 20)}
+                    className="flex-1 px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-semibold"
+                  >
+                    {Array.from({ length: 22 }, (_, i) => i + 14).map((a) => (
+                      <option key={a} value={a}>
+                        {a} Years {a === 18 ? '(UG Entry)' : a === 22 ? '(Graduate)' : a === 25 ? '(Postgraduate)' : a === 30 ? '(Ph.D Fellow)' : a === 35 ? '(National Overseas & Advanced)' : ''}
+                      </option>
+                    ))}
+                    <option value={36}>36 Years</option>
+                    <option value={38}>38 Years</option>
+                    <option value={40}>40 Years</option>
+                    <option value={45}>45 Years (Senior Fellow)</option>
+                  </select>
+
+                  <input
+                    type="number"
+                    min="14"
+                    max="45"
+                    value={profile.age || 20}
+                    onChange={(e) => handleChange('age', parseInt(e.target.value) || 0)}
+                    className="w-24 px-3 py-3 text-center rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 font-bold"
+                    title="Direct age input (up to 35+ years)"
+                  />
+                </div>
+
+                {/* Quick Selection Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                  <span className="text-[11px] text-slate-400 mr-1 font-medium">Quick Select:</span>
+                  {[16, 18, 20, 22, 25, 28, 30, 32, 35].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleChange('age', preset)}
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded-xl border transition-all ${
+                        profile.age === preset
+                          ? 'bg-teal-600 text-white border-teal-600 shadow-2xs scale-105'
+                          : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-teal-500'
+                      }`}
+                    >
+                      {preset} yrs
+                    </button>
+                  ))}
+                </div>
+
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Schemes support students up to 35 years (e.g. National Overseas Scholarship allows up to 35 years; INSPIRE is 17–22 years).
+                </p>
               </div>
 
               <div>
